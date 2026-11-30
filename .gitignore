@@ -1,0 +1,14 @@
+# Never publish photos or videos of students, or local working notes
+test/
+samples/
+.taste-skill/
+tools/
+HANDOFF.md
+*.mp4
+*.mov
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.heif
+*.wav

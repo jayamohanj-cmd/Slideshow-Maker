@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Locked down: this page may only load its own files and can never send anything to another server. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Slideshow Maker</title>
+<meta name="description" content="Drop in a folder of photos and your songs, and get a slideshow that cuts on the beat. Photos and music never leave your computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23131416'/%3E%3Crect x='7' y='9' width='18' height='12' rx='1.5' fill='%23fff'/%3E%3Crect x='10' y='23.5' width='2' height='4' fill='%23c8236e'/%3E%3Crect x='15' y='23.5' width='2' height='4' fill='%23c8236e'/%3E%3Crect x='20' y='23.5' width='2' height='4' fill='%23c8236e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M4.5 3h2.4v10H4.5zM9.1 3h2.4v10H9.1z" fill="currentColor"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2.5v8M4.8 7.5 8 10.7l3.2-3.2M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="m3.5 8.3 2.8 2.8 6.2-6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 16 16"><path d="M2.5 4.5h2.2c1.6 0 2.5.8 3.3 2.2l.8 1.6c.8 1.4 1.7 2.2 3.3 2.2h1.4M11.5 8.5l2 2-2 2M2.5 10.5h2.2c.9 0 1.5-.2 2-.6M9.3 5.1c.5-.4 1.1-.6 2-.6h1.7M11.5 2.5l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 3.5v9M4.5 9 8 12.5 11.5 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="topbar">
+  <span class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#131416"/><rect x="7" y="9" width="18" height="12" rx="1.5" fill="#fff"/><rect x="10" y="23.5" width="2" height="4" fill="#c8236e"/><rect x="15" y="23.5" width="2" height="4" fill="#c8236e"/><rect x="20" y="23.5" width="2" height="4" fill="#c8236e"/></svg>
+    <span class="wordmark">Slideshow Maker</span>
+  </span>
+  <span class="vsep" aria-hidden="true"></span>
+  <h1 id="showName">New slideshow</h1>
+  <span class="pill" id="status">Add photos and a song</span>
+  <span class="spacer"></span>
+  <button class="private" id="privacyBtn" aria-haspopup="dialog"><svg class="i"><use href="#i-lock"/></svg>Stays on this computer</button>
+  <span class="vsep wide-only" aria-hidden="true"></span>
+  <button class="btn secondary wide-only" id="fullscreen" disabled><svg class="i"><use href="#i-expand"/></svg>Play full screen</button>
+  <button class="btn primary" id="export" disabled><svg class="i"><use href="#i-download"/></svg><span>Export video</span></button>
+</header>
+
+<main class="work">
+  <!-- the preview: the screen's question is "is my slideshow ready, and does it look right?" -->
+  <section class="canvas" aria-labelledby="previewHead">
+    <h2 class="sr-only" id="previewHead">Preview</h2>
+    <p class="finding" id="stats">Drop photos and songs anywhere on this page. They stay on this computer.</p>
+    <div class="stage" id="stage">
+      <canvas id="preview" width="1280" height="720" aria-label="Slideshow preview"></canvas>
+      <div class="first-run" id="screenEmpty">
+        <p class="fr-title">Drop photos and songs anywhere</p>
+        <ul class="needs">
+          <li id="needPhotos"><span class="tick" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>
+            <span class="need-text">Photos <small>a folder of JPG, PNG or iPhone photos</small></span>
+            <label class="btn on-dark">Choose photo folder<input type="file" id="photoFolder" webkitdirectory multiple hidden></label></li>
+          <li id="needMusic"><span class="tick" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span>
+            <span class="need-text">Songs <small>MP3, M4A or WAV, one or several</small></span>
+            <label class="btn on-dark">Choose songs<input type="file" id="musicFilesFR" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple hidden></label>
+            <button class="textbtn on-dark-text freeSong" type="button">or use a free song</button></li>
+        </ul>
+      </div>
+    </div>
+    <div class="transport">
+      <button class="playbtn" id="play" disabled aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button>
+      <span class="time" id="time">0:00 / 0:00</span>
+      <span class="spacer"></span>
+      <button class="btn secondary small" id="reshuffle" disabled title="Same photos and music, a different mix of zooms and pans" aria-label="New variation"><svg class="i"><use href="#i-shuffle"/></svg><span class="lbl">New variation</span></button>
+      <button class="btn secondary small narrow-only" id="fullscreen2" disabled><svg class="i"><use href="#i-expand"/></svg>Full screen</button>
+    </div>
+    <div class="strip-wrap" id="stripWrap" data-empty="true">
+      <canvas class="strip" id="timeline" aria-label="Edit strip: every photo laid on the music. Click to jump."></canvas>
+      <p class="strip-empty">Once there are photos and a song, every photo appears here on the music, one cut on each beat.</p>
+    </div>
+    <ul class="notes" id="notes"></ul>
+  </section>
+
+  <!-- the materials -->
+  <aside class="panel materials" aria-label="Photos, music and look">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-photos" aria-controls="pane-photos" aria-selected="true">Photos <span class="count" id="photoCount"></span></button>
+      <button role="tab" id="tab-music" aria-controls="pane-music" aria-selected="false" tabindex="-1">Music <span class="count" id="musicCount"></span></button>
+      <button role="tab" id="tab-look" aria-controls="pane-look" aria-selected="false" tabindex="-1">Look</button>
+    </div>
+
+    <section class="pane" role="tabpanel" id="pane-photos" aria-labelledby="tab-photos">
+      <div class="dropzone" id="photoDrop" data-empty="true">
+        <div class="empty">
+          <p class="empty-title">No photos yet</p>
+          <p>Drop a folder of photos here, or</p>
+          <div class="pick">
+            <label class="btn primary">Choose folder<input type="file" id="photoFolder2" webkitdirectory multiple hidden></label>
+            <label class="btn secondary">Choose photos<input type="file" id="photoFiles" accept="image/*,.heic,.heif" multiple hidden></label>
+          </div>
+        </div>
+        <div class="pane-tools" id="photoBar">
+          <label class="inline">Order
+            <select id="order">
+              <option value="date">Date taken</option>
+              <option value="name">File name</option>
+              <option value="shuffle">Shuffled</option>
+              <option value="custom" hidden>My order</option>
+            </select>
+          </label>
+          <span class="spacer"></span>
+          <label class="btn secondary small"><svg class="i"><use href="#i-plus"/></svg>Add<input type="file" id="photoMore" accept="image/*,.heic,.heif" multiple hidden></label>
+        </div>
+        <div class="progress" id="photoProgress" hidden><i></i><span></span></div>
+        <div class="slides" id="slides"></div>
+        <p class="hint" id="photoHint">Drag to change the order. Click a photo to choose what stays in frame.</p>
+        <button class="textbtn danger" id="clearPhotos">Remove all photos</button>
+      </div>
+    </section>
+
+    <section class="pane" role="tabpanel" id="pane-music" aria-labelledby="tab-music" hidden>
+      <div class="dropzone" id="musicDrop" data-empty="true">
+        <div class="empty">
+          <p class="empty-title">No songs yet</p>
+          <p>Drop songs or a music folder here, or</p>
+          <div class="pick"><label class="btn primary">Choose songs<input type="file" id="musicFiles" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple hidden></label>
+            <button class="btn secondary freeSong" type="button">Try a free song</button></div>
+          <p class="free-note">Wanderlust Groove · 2:29 · free to use for anything (CC0) · <a href="music/wanderlust-groove.mp3" download>download</a></p>
+        </div>
+        <div class="progress" id="musicProgress" hidden><i></i><span></span></div>
+        <ol class="songs" id="songs"></ol>
+        <div class="pane-tools after" id="musicBar">
+          <label class="btn secondary small"><svg class="i"><use href="#i-plus"/></svg>Add song<input type="file" id="musicMore" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple hidden></label>
+          <span class="hint">Songs play in this order, with a short crossfade.</span>
+        </div>
+        <p class="hint" id="beatHint">Cuts sound off the beat? Press <b>Check the beat</b> to hear a click on every beat, then <b>Tap the beat</b> along with it (or press T).</p>
+      </div>
+    </section>
+
+    <section class="pane" role="tabpanel" id="pane-look" aria-labelledby="tab-look" hidden>
+      <fieldset class="presets">
+        <legend>Style</legend>
+        <label class="preset"><input type="radio" name="preset" value="clean" checked>
+          <span><b>Clean &amp; Calm</b><span>Gentle zooms, quick dissolves, portraits side by side.</span></span></label>
+        <label class="preset soon"><input type="radio" name="preset" value="gallery" disabled>
+          <span><b>Gallery Wall</b><span>Photo grids and gliding rows. Coming soon.</span></span></label>
+        <label class="preset"><input type="radio" name="preset" value="bold">
+          <span><b>Bold Pop</b><span>Punchy zooms, colour blocks, sliding columns and colour wipes.</span></span></label>
+      </fieldset>
+      <fieldset class="pace">
+        <legend>Change photo every</legend>
+        <div class="seg" role="radiogroup" aria-label="Change photo every">
+          <label><input type="radio" name="pace" value="auto" checked><span>Auto</span></label>
+          <label><input type="radio" name="pace" value="1"><span>Beat</span></label>
+          <label><input type="radio" name="pace" value="2"><span>2 beats</span></label>
+          <label><input type="radio" name="pace" value="4"><span>Bar</span></label>
+          <label><input type="radio" name="pace" value="8"><span>2 bars</span></label>
+        </div>
+        <p class="hint" id="paceHint">Auto fits all your photos to the music.</p>
+      </fieldset>
+      <div class="field speed">
+        <label class="label" for="transSpeed">Transitions</label>
+        <input type="range" id="transSpeed" min="0.5" max="2" step="0.25" value="1" aria-valuetext="Normal">
+        <div class="ends" aria-hidden="true"><span>Quick</span><span>Smooth</span></div>
+      </div>
+      <div class="fields">
+        <label>Title card <input id="title" placeholder="Field Trip Photos" maxlength="60"></label>
+        <label>Second line <input id="subtitle" placeholder="Grade 8 · Spring 2027" maxlength="80"></label>
+        <label>End card <input id="endText" placeholder="Thanks for a great year!" maxlength="40"></label>
+        <div class="field">
+          <span class="label" id="accentLabel">Title colour</span>
+          <div class="swatches" id="swatches" role="group" aria-labelledby="accentLabel"></div>
+        </div>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<dialog id="exportDlg" aria-labelledby="exTitle">
+  <h2 id="exTitle">Export video</h2>
+  <dl class="exsummary" id="exSummary"></dl>
+  <div id="exForm">
+    <label class="consent"><input type="checkbox" id="consent"> Everyone shown in these photos has photo permission.</label>
+    <p class="hint">Posting online? Use music you have permission to use. Commercial songs often get muted on social media.</p>
+    <p class="hint" id="exinfo"></p>
+    <div class="dlg-row"><span class="spacer"></span><button class="btn secondary" id="exClose">Cancel</button><button class="btn primary" id="exStart" disabled>Choose where to save</button></div>
+  </div>
+  <div id="exRun" hidden>
+    <div class="progress" id="exportProgress"><i></i><span></span></div>
+    <div class="dlg-row"><span class="spacer"></span><button class="btn secondary" id="cancelExport">Stop export</button><button class="btn primary" id="exDone" hidden>Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="privacyDlg" aria-labelledby="privTitle">
+  <h2 id="privTitle">Your files stay private</h2>
+  <ul class="privacy-list">
+    <li><b>Nothing is uploaded.</b> Your photos and songs are opened by your own web browser, on this computer. They are never sent to a server, not even ours.</li>
+    <li><b>The video is made here too.</b> Your computer builds the MP4 and saves it where you choose.</li>
+    <li><b>No account, no tracking.</b> There's no sign-in, no cookies and no analytics.</li>
+    <li><b>Locked so it can't send anything.</b> The page tells the browser it may only load its own files, so it can't reach any other website. The code is public for anyone, or your school's IT team, to check.</li>
+    <li><b>Try it:</b> once the page has loaded, turn off Wi-Fi. Everything still works.</li>
+  </ul>
+  <p class="hint">Please only share videos of students who have photo permission.</p>
+  <div class="dlg-row"><span class="spacer"></span><button class="btn primary" id="privacyClose">Got it</button></div>
+</dialog>
+
+<dialog id="focusDlg" aria-labelledby="focusTitle">
+  <h2 id="focusTitle">Click what must stay in frame</h2>
+  <div class="focus-wrap"><canvas id="focusCanvas"></canvas><i class="cross" id="cross"></i></div>
+  <div class="dlg-row"><button class="textbtn danger" id="focusRemove">Remove this photo</button><span class="spacer"></span>
+    <button class="btn secondary" id="focusReset">Reset</button><button class="btn primary" id="focusDone">Done</button></div>
+</dialog>
+
+<div class="dropveil" id="dropveil"><p>Drop photos and songs</p></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
